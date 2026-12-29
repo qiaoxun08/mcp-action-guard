@@ -19,9 +19,12 @@ import {
   wrapToolRegistry,
 } from '../src/index.mjs';
 
-const BIN = resolve(import.meta.dirname, '..', 'bin', 'mcp-action-guard.mjs');
+import { isSqliteAvailable } from '../src/stores.mjs';
 
-for (const [label, makeStore] of [
+const BIN = resolve(import.meta.dirname, '..', 'bin', 'mcp-action-guard.mjs');
+const HAS_SQLITE = isSqliteAvailable();
+
+const storeFactories = [
   ['memory', () => ({ store: createMemoryStore(), cleanup: () => {} })],
   [
     'jsonl',
@@ -33,7 +36,9 @@ for (const [label, makeStore] of [
       };
     },
   ],
-  [
+];
+if (HAS_SQLITE) {
+  storeFactories.push([
     'sqlite',
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'mag-sqlite-'));
@@ -42,8 +47,10 @@ for (const [label, makeStore] of [
         cleanup: () => rmSync(dir, { recursive: true, force: true }),
       };
     },
-  ],
-]) {
+  ]);
+}
+
+for (const [label, makeStore] of storeFactories) {
   test(`[${label}] idempotency replay, conflict rejection, and redaction`, async () => {
     const { store, cleanup } = makeStore();
     try {
@@ -358,7 +365,7 @@ test('concurrent Promise.all calls with async approve hook block duplicate via i
   assert.equal(rej.reason.code, 'ACTION_IN_PROGRESS');
 });
 
-test('CLI verify command passes on redacted SQLite ledger', async () => {
+test('CLI verify command passes on redacted ledger', { skip: !HAS_SQLITE ? 'node:sqlite requires Node >=22.13.0' : false }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mag-verify-'));
   try {
     const dbPath = join(dir, 'receipts.db');
@@ -370,6 +377,27 @@ test('CLI verify command passes on redacted SQLite ledger', async () => {
     );
     store.close();
     const out = execFileSync(process.execPath, [BIN, 'verify', '--store', dbPath, '--json'], { encoding: 'utf8' });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.checked, 1);
+    assert.equal(parsed.leaks.length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI verify command passes on redacted JSONL ledger', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mag-verify-jsonl-'));
+  try {
+    const file = join(dir, 'receipts.jsonl');
+    const store = createJsonlStore(file);
+    const guard = createActionGuard({ store });
+    await guard.execute(
+      { tool: 'api.call', args: { apiKey: 'sk-synthetic-secret-token-99999', auth: 'Bearer abcdefgh12345678' } },
+      () => ({ ok: true }),
+    );
+    store.close();
+    const out = execFileSync(process.execPath, [BIN, 'verify', '--store', file, '--json'], { encoding: 'utf8' });
     const parsed = JSON.parse(out);
     assert.equal(parsed.ok, true);
     assert.equal(parsed.checked, 1);

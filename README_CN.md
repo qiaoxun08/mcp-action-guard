@@ -1,8 +1,8 @@
-[![mcp-action-guard — 给 MCP / AI Agent 工具加上幂等、预览、脱敏与 SHA-256 回滚](assets/cover.png)](#1-秒跑通演示)
+[![mcp-action-guard — 给 MCP / AI Agent 工具加上幂等、预览、脱敏与 SHA-256 回滚](assets/cover.png)](https://qiaoxun08.github.io/mcp-action-guard/)
 
-[1 秒演示](#1-秒跑通演示) · [作为库使用](#作为库使用) · [MCP 示例](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [English](README.md)
+[在线沙盒](https://qiaoxun08.github.io/mcp-action-guard/) · [1 秒演示](#1-秒跑通演示) · [作为库使用](#作为库使用) · [MCP 示例](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [English](README.md)
 
-给 MCP 或 AI Agent 工具包一层，避免重试导致重复写入、密钥漏进审计日志，或文件被永久误删。零运行时依赖，Node.js 22.13+，附完整 TypeScript 声明（`src/index.d.mts`）。
+给 MCP 或 AI Agent 工具包一层，避免重试导致重复写入、密钥漏进审计日志，或文件被永久误删。零运行时依赖，支持 Node.js 20+（Memory/JSONL）及 22.13+（内置 SQLite），附完整 TypeScript 声明（`src/index.d.mts`）。
 
 <p align="center">
   <img src="assets/terminal-demo.png" width="760" alt="mcp-action-guard 五步演示输出：预览、脱敏执行、幂等重放、冲突拦截与回滚">
@@ -112,7 +112,7 @@ await guard.rollback(res.structuredContent.receiptId);
 | 安全参数与路径围栏 | [src/safe-cli.mjs](src/safe-cli.mjs) | [tests/guard.test.mjs](tests/guard.test.mjs) |
 | MCP 工具与 JSON-RPC 包装器 | [src/mcp.mjs](src/mcp.mjs) | [examples/guarded-mcp-server.mjs](examples/guarded-mcp-server.mjs) |
 
-零运行时依赖，面向单机 Node.js 22.13+（`node:sqlite`）。运行 `npm test` 验证全部测试。
+零运行时依赖；Memory/JSONL 存储支持 Node.js 20+（内置 `node:sqlite` 仅在 Node.js 22.13+ 调用时按需加载）。运行 `npm test` 验证全部测试。
 
 [架构](ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [更新记录](CHANGELOG.md) · [MIT](LICENSE)
 

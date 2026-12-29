@@ -1,6 +1,31 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { ActionGuardError } from './errors.mjs';
+
+const require = createRequire(import.meta.url);
+
+export function isSqliteAvailable() {
+  try {
+    const mod = require('node:sqlite');
+    return typeof mod?.DatabaseSync === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function loadDatabaseSync() {
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    if (typeof DatabaseSync === 'function') return DatabaseSync;
+  } catch {
+    // Handled below with actionable message.
+  }
+  throw new ActionGuardError(
+    'VALIDATION_ERROR',
+    `createSqliteStore requires Node.js >=22.13.0 for built-in node:sqlite (current: ${process.version}). Use createJsonlStore() or createMemoryStore() on Node 20.`,
+  );
+}
 
 function clone(value) {
   return value === undefined ? undefined : structuredClone(value);
@@ -109,6 +134,7 @@ export function createJsonlStore(filePath) {
 }
 
 export function createSqliteStore(dbPath) {
+  const DatabaseSync = loadDatabaseSync();
   const target = dbPath === ':memory:' ? ':memory:' : resolve(dbPath);
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true });
   const db = new DatabaseSync(target);

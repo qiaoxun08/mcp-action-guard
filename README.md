@@ -1,8 +1,8 @@
-[![mcp-action-guard — Idempotency, dry-run previews, redaction and SHA-256 rollback for MCP tools](assets/cover.png)](#run-the-1-second-demo)
+[![mcp-action-guard — Idempotency, dry-run previews, redaction and SHA-256 rollback for MCP tools](assets/cover.png)](https://qiaoxun08.github.io/mcp-action-guard/)
 
-[1-second demo](#run-the-1-second-demo) · [Use as a library](#use-as-a-library) · [MCP example](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [简体中文](README_CN.md)
+[Interactive sandbox](https://qiaoxun08.github.io/mcp-action-guard/) · [1-second demo](#run-the-1-second-demo) · [Use as a library](#use-as-a-library) · [MCP example](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [简体中文](README_CN.md)
 
-Wrap an MCP or AI agent tool so retries never double-execute writes, secrets stay redacted out of receipts, and accidental file deletes can be rolled back byte for byte. Zero runtime dependencies, Node.js 22.13+, ships with TypeScript declarations (`src/index.d.mts`).
+Wrap an MCP or AI agent tool so retries never double-execute writes, secrets stay redacted out of receipts, and accidental file deletes can be rolled back byte for byte. Zero runtime dependencies, Node.js 20+ (Memory/JSONL) / 22.13+ (built-in SQLite), ships with TypeScript declarations (`src/index.d.mts`).
 
 <p align="center">
   <img src="assets/terminal-demo.png" width="760" alt="Five-step mcp-action-guard demo: dry-run preview, redacted execute, idempotent replay, conflict block, and rollback">
@@ -112,7 +112,7 @@ Storage backends in [src/stores.mjs](src/stores.mjs): `createMemoryStore()`, `cr
 | Safe argv & workspace path confinement | [src/safe-cli.mjs](src/safe-cli.mjs) | [tests/guard.test.mjs](tests/guard.test.mjs) |
 | MCP tool & JSON-RPC wrappers | [src/mcp.mjs](src/mcp.mjs) | [examples/guarded-mcp-server.mjs](examples/guarded-mcp-server.mjs) |
 
-Zero runtime dependencies; targets single-host Node.js 22.13+ (`node:sqlite`). Run `npm test` to verify all 14 tests and `npx tsc --noEmit --strict` on `src/index.d.mts`.
+Zero runtime dependencies; Node.js 20+ for Memory/JSONL stores (built-in `node:sqlite` lazy-loaded on Node.js 22.13+). Run `npm test` to verify all tests and `npx tsc --noEmit --strict` on `src/index.d.mts`.
 
 [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 

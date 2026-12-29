@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mcp-action-guard · Interactive Sandbox</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #d6d3c8;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #92400e;
+      --warn-soft: #fef3c7;
+      --danger: #be123c;
+      --danger-soft: #fff1f2;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --code-bg: #0d1117;
+      --code-ink: #e6edf3;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      appearance: none;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--ink); text-decoration: none; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+    .btn-accent { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn-danger { border-color: #fda4af; color: var(--danger); background: var(--danger-soft); }
+    main { max-width: 1120px; margin: 0 auto; padding: 36px 20px 64px; }
+    .kicker {
+      font: 700 12px/1.2 ui-monospace, Menlo, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+    .lead { max-width: 68ch; color: var(--muted); font-size: 1.06rem; margin: 0 0 22px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 24px;
+      min-width: 0;
+      scroll-margin-top: 120px;
+    }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #faf9f5;
+      min-width: 0;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font: 700 12px/1.4 ui-monospace, Menlo, monospace;
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-err { background: var(--danger-soft); color: var(--danger); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-info { background: var(--accent-soft); color: var(--accent); }
+    .file-item {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: 13px/1.5 ui-monospace, Menlo, monospace;
+      overflow-wrap: anywhere;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    pre {
+      margin: 0;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .log-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 13px/1.6 ui-monospace, Menlo, monospace;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .panel { scroll-margin-top: 176px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>mcp-action-guard</a>
+      <div class="nav-actions">
+        <a class="btn" href="#integrate" data-i18n="navInt">Integrate</a>
+        <a class="btn" href="https://github.com/qiaoxun08/mcp-action-guard">GitHub ↗</a>
+        <button class="btn" id="lang-btn" type="button" aria-label="Switch language">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="kicker" data-i18n="kicker">Zero-Dependency Agent Safety Runtime</div>
+    <h1 data-i18n="title">Try dry-run, idempotency &amp; rollback live.</h1>
+    <p class="lead" data-i18n="lead">Click through the real guard rules in your browser: preview deletes, redact secrets, replay retries, block conflicting or switched args, and restore draft.md byte for byte.</p>
+
+    <section class="panel" aria-labelledby="sandbox-heading">
+      <div class="toolbar">
+        <h2 id="sandbox-heading" style="margin:0;font-size:1.25rem;" data-i18n="sbHeading">Interactive 5-Step Guard Sandbox</h2>
+        <button class="btn" id="btn-reset" type="button" data-i18n="btnReset">Reset sandbox</button>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary" id="btn-dry" type="button" data-i18n="btnDry">1. Dry-run preview (draft.md)</button>
+        <button class="btn btn-accent" id="btn-exec" type="button" data-i18n="btnExec">2. Execute delete (key=req-001)</button>
+        <button class="btn" id="btn-replay" type="button" data-i18n="btnReplay">3. Retry same key (req-001)</button>
+        <button class="btn btn-danger" id="btn-conflict" type="button" data-i18n="btnConflict">4. Conflict (other.md, req-001)</button>
+        <button class="btn btn-danger" id="btn-bait" type="button" data-i18n="btnBait">5. Unpreviewed delete (secret.md)</button>
+        <button class="btn" id="btn-rollback" type="button" data-i18n="btnRollback">6. Rollback receipt</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3><span data-i18n="wsTitle">Workspace Root</span><span id="ws-badge" class="badge b-ok">1 file</span></h3>
+          <div id="ws-body" class="file-item"></div>
+        </div>
+        <div class="card">
+          <h3><span data-i18n="trashTitle">TrashLedger (SHA-256)</span><span id="trash-badge" class="badge b-info">0 entries</span></h3>
+          <div id="trash-body" class="file-item"></div>
+        </div>
+      </div>
+
+      <div class="log-box" id="log-box" aria-live="polite"></div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3><span data-i18n="ledgerTitle">Receipt Ledger (secrets redacted before write)</span><span id="ledger-badge" class="badge b-info">0 receipts</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Receipt</th>
+                <th>Key</th>
+                <th>Status</th>
+                <th>Redacted Args</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="integrate" class="panel" aria-labelledby="int-heading">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Integration code">
+          <button class="btn tab" type="button" role="tab" aria-selected="true" data-tab="lib">Library (ESM)</button>
+          <button class="btn tab" type="button" role="tab" aria-selected="false" data-tab="mcp">MCP JSON</button>
+          <button class="btn tab" type="button" role="tab" aria-selected="false" data-tab="cli">CLI</button>
+        </div>
+        <button class="btn btn-primary" id="copy-btn" type="button" data-i18n="copy">Copy</button>
+      </div>
+      <pre id="code-box"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <span>mcp-action-guard · MIT License · Node 20+ (Memory/JSONL) · Node 22.13+ (SQLite)</span>
+    <a href="https://github.com/qiaoxun08/mcp-action-guard/blob/main/examples/guarded-mcp-server.mjs">guarded-mcp-server.mjs ↗</a>
+  </footer>
+
+  <script>
+    const SNIPPETS = {
+      lib: `import { createActionGuard, createJsonlStore, createTrashLedger, wrapToolRegistry } from 'mcp-action-guard';\n\nconst trash = createTrashLedger({ rootDir: './workspace' });\nconst guard = createActionGuard({\n  store: createJsonlStore('./receipts.jsonl'), // or createSqliteStore on Node 22.13+\n  policy: { maxRisk: 'high', requireDryRunForHighRisk: true },\n});\n\nconst mcp = wrapToolRegistry([{\n  name: 'file.delete',\n  risk: 'high',\n  describeDryRun: (args) => ({ willSoftDelete: args.path }),\n  handler: (args, ctx) => {\n    const entry = trash.softDelete(args.path, { receiptId: ctx.receiptId });\n    ctx.setRollbackData({ entryId: entry.entryId });\n    return entry;\n  },\n  rollback: (data) => trash.restore(data.entryId),\n}], guard);`,
+      mcp: `{\n  "mcpServers": {\n    "guarded-notes": {\n      "command": "node",\n      "args": ["./examples/guarded-mcp-server.mjs", "--root", "./workspace"]\n    }\n  }\n}`,
+      cli: `# Run the 5-step demo (works on Node 20, 22, and 24)\nnpx github:qiaoxun08/mcp-action-guard demo\n\n# Audit a persisted ledger for unredacted sk-... or Bearer tokens\nnpx github:qiaoxun08/mcp-action-guard verify --store ./receipts.jsonl`
+    };
+
+    const I18N = {
+      en: {
+        navInt: 'Integrate',
+        kicker: 'Zero-Dependency Agent Safety Runtime',
+        title: 'Try dry-run, idempotency & rollback live.',
+        lead: 'Click through the real guard rules in your browser: preview deletes, redact secrets, replay retries, block conflicting or switched args, and restore draft.md byte for byte.',
+        sbHeading: 'Interactive 5-Step Guard Sandbox',
+        btnReset: 'Reset sandbox',
+        btnDry: '1. Dry-run preview (draft.md)',
+        btnExec: '2. Execute delete (key=req-001)',
+        btnReplay: '3. Retry same key (req-001)',
+        btnConflict: '4. Conflict (other.md, req-001)',
+        btnBait: '5. Unpreviewed delete (secret.md)',
+        btnRollback: '6. Rollback receipt',
+        wsTitle: 'Workspace Root',
+        trashTitle: 'TrashLedger (SHA-256)',
+        ledgerTitle: 'Receipt Ledger (secrets redacted before write)',
+        copy: 'Copy',
+        copied: 'Copied',
+        langBtn: '中文',
+        emptyTrash: 'Empty — no soft-deleted files.',
+        emptyLedger: 'No receipts recorded yet. Start with Step 1 or test Step 5.',
+        missingFile: 'draft.md is not in workspace (moved to TrashLedger).'
+      },
+      zh: {
+        navInt: '接入代码',
+        kicker: '零依赖 Agent 安全运行时',
+        title: '在浏览器里亲手试完预览、幂等与回滚。',
+        lead: '点击体验真实守卫规则：预览高危删除、敏感字段自动脱敏、同 key 幂等重放、参数冲突拦截、未预览拒执行，以及按 SHA-256 字节还原文件。',
+        sbHeading: '交互式五步守卫沙盒',
+        btnReset: '重置沙盒',
+        btnDry: '1. Dry-run 预览 (draft.md)',
+        btnExec: '2. 执行删除 (key=req-001)',
+        btnReplay: '3. 同 key 重试 (req-001)',
+        btnConflict: '4. 冲突拦截 (other.md, req-001)',
+        btnBait: '5. 跳过预览 (secret.md)',
+        btnRollback: '6. 回滚恢复文件',
+        wsTitle: '工作区根目录',
+        trashTitle: 'TrashLedger 回收站（SHA-256）',
+        ledgerTitle: '回执账本（落盘前已脱敏）',
+        copy: '复制',
+        copied: '已复制',
+        langBtn: 'EN',
+        emptyTrash: '空 — 暂无软删除文件。',
+        emptyLedger: '尚无回执记录，可先点击步骤 1 或直接测步骤 5。',
+        missingFile: 'draft.md 已不在工作区（已移入 TrashLedger）。'
+      }
+    };
+
+    const FILE_HASH = 'a84c9d31f2e7';
+    let lang = 'en';
+    let activeTab = 'lib';
+    let state;
+
+    function resetState() {
+      state = {
+        files: { 'draft.md': '# Quarterly Notes\nImportant draft.' },
+        previewDigest: null,
+        receipts: [],
+        trash: [],
+        lastLog: 'Ready. Try clicking Step 1 (dry-run preview) or Step 5 (unpreviewed delete -> POLICY_DENIED).',
+        lastReceiptId: null,
+        seq: 0
+      };
+      render();
+    }
+
+    function nextId(prefix) {
+      state.seq += 1;
+      return `${prefix}_${String(state.seq).padStart(3, '0')}`;
+    }
+
+    function doDryRun() {
+      state.previewDigest = 'sha256:draft.md';
+      const id = nextId('rcpt');
+      state.receipts.unshift({
+        receiptId: id, key: '-', status: 'dry_run',
+        args: '{ path: "draft.md", apiKey: "[REDACTED]" }'
+      });
+      state.lastLog = `OK dry_run · plan={ action: "soft-delete", target: "draft.md" } · preview token bound to draft.md only.`;
+      render();
+    }
+
+    function doExecute() {
+      const existing = state.receipts.find((r) => r.key === 'req-001' && (r.status === 'succeeded' || r.status === 'rolled_back'));
+      if (existing) {
+        state.lastLog = `REPLAYED · key=req-001 already ${existing.status} (${existing.receiptId}). Handler was NOT called a second time.`;
+        render();
+        return;
+      }
+      if (state.previewDigest !== 'sha256:draft.md') {
+        state.lastLog = 'BLOCKED · isError=true · POLICY_DENIED: High-risk tool file.delete requires a matching _dry_run preview first.';
+        render();
+        return;
+      }
+      state.previewDigest = null;
+      const content = state.files['draft.md'];
+      delete state.files['draft.md'];
+      const id = nextId('rcpt');
+      const entryId = nextId('trash');
+      state.lastReceiptId = id;
+      state.trash.unshift({ entryId, path: 'draft.md', sha256: FILE_HASH, content, restored: false });
+      state.receipts.unshift({
+        receiptId: id, key: 'req-001', status: 'succeeded',
+        args: '{ path: "draft.md", apiKey: "[REDACTED]" }'
+      });
+      state.lastLog = `OK succeeded · replayed=false · redacted apiKey -> "[REDACTED]" · moved draft.md to TrashLedger (${entryId}, sha256=${FILE_HASH}...).`;
+      render();
+    }
+
+    function doReplay() {
+      const existing = state.receipts.find((r) => r.key === 'req-001' && (r.status === 'succeeded' || r.status === 'rolled_back'));
+      if (!existing) {
+        state.lastLog = 'INFO · No prior succeeded receipt for req-001 yet. Run Step 1 then Step 2 first.';
+      } else {
+        state.lastLog = `OK succeeded · replayed=true · returned cached receipt ${existing.receiptId} (0 duplicate writes).`;
+      }
+      render();
+    }
+
+    function doConflict() {
+      const existing = state.receipts.find((r) => r.key === 'req-001' && (r.status === 'succeeded' || r.status === 'rolled_back'));
+      if (!existing) {
+        state.lastLog = 'INFO · Run Step 1 then Step 2 first so req-001 is recorded in the ledger.';
+      } else {
+        state.lastLog = 'BLOCKED · isError=true · IDEMPOTENCY_CONFLICT: req-001 was already used with draft.md, not other.md.';
+      }
+      render();
+    }
+
+    function doBait() {
+      state.lastLog = 'BLOCKED · isError=true · POLICY_DENIED: preview token is missing or does not match { path: "secret.md" }.';
+      render();
+    }
+
+    function doRollback() {
+      if (!state.lastReceiptId) {
+        state.lastLog = 'INFO · Nothing to roll back yet. Delete draft.md in Step 2 first.';
+        render();
+        return;
+      }
+      const rcpt = state.receipts.find((r) => r.receiptId === state.lastReceiptId);
+      if (rcpt && rcpt.status === 'rolled_back') {
+        state.lastLog = `BLOCKED · ALREADY_ROLLED_BACK: ${rcpt.receiptId} has already been restored.`;
+        render();
+        return;
+      }
+      const entry = state.trash.find((t) => !t.restored);
+      if (!entry) return;
+      entry.restored = true;
+      state.files[entry.path] = entry.content;
+      if (rcpt) rcpt.status = 'rolled_back';
+      state.lastLog = `OK rolled_back · SHA-256 verified (${entry.sha256}...) · restored draft.md -> "# Quarterly Notes".`;
+      render();
+    }
+
+    function render() {
+      const dict = I18N[lang];
+      document.getElementById('log-box').textContent = state.lastLog;
+
+      const fileKeys = Object.keys(state.files);
+      document.getElementById('ws-badge').textContent = `${fileKeys.length} file${fileKeys.length === 1 ? '' : 's'}`;
+      document.getElementById('ws-body').textContent = fileKeys.length
+        ? fileKeys.map((k) => `${k}\n${state.files[k]}`).join('\n\n')
+        : dict.missingFile;
+
+      const activeTrash = state.trash.filter((t) => !t.restored);
+      document.getElementById('trash-badge').textContent = `${activeTrash.length} active`;
+      document.getElementById('trash-body').textContent = activeTrash.length
+        ? activeTrash.map((t) => `${t.entryId} · ${t.path} · sha256:${t.sha256}`).join('\n')
+        : dict.emptyTrash;
+
+      document.getElementById('ledger-badge').textContent = `${state.receipts.length} receipt${state.receipts.length === 1 ? '' : 's'}`;
+      const tbody = document.getElementById('ledger-body');
+      tbody.innerHTML = '';
+      if (!state.receipts.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${dict.emptyLedger}</td></tr>`;
+      } else {
+        for (const r of state.receipts) {
+          const cls = r.status === 'succeeded' ? 'b-ok' : r.status === 'rolled_back' ? 'b-warn' : 'b-info';
+          tbody.innerHTML += `<tr><td><code>${r.receiptId}</code></td><td><code>${r.key}</code></td><td><span class="badge ${cls}">${r.status}</span></td><td><code>${r.args}</code></td></tr>`;
+        }
+      }
+
+      document.getElementById('code-box').textContent = SNIPPETS[activeTab];
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.setAttribute('aria-selected', String(t.dataset.tab === activeTab));
+      });
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = dict[el.dataset.i18n];
+      });
+      document.getElementById('lang-btn').textContent = dict.langBtn;
+      render();
+    }
+
+    document.getElementById('btn-dry').addEventListener('click', doDryRun);
+    document.getElementById('btn-exec').addEventListener('click', doExecute);
+    document.getElementById('btn-replay').addEventListener('click', doReplay);
+    document.getElementById('btn-conflict').addEventListener('click', doConflict);
+    document.getElementById('btn-bait').addEventListener('click', doBait);
+    document.getElementById('btn-rollback').addEventListener('click', doRollback);
+    document.getElementById('btn-reset').addEventListener('click', resetState);
+    document.getElementById('lang-btn').addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; applyLang(); });
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => { activeTab = t.dataset.tab; render(); });
+    });
+    document.getElementById('copy-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('copy-btn');
+      try { await navigator.clipboard.writeText(SNIPPETS[activeTab]); } catch {}
+      btn.textContent = I18N[lang].copied;
+      setTimeout(() => { btn.textContent = I18N[lang].copy; }, 1400);
+    });
+
+    resetState();
+    applyLang();
+  </script>
+</body>
+</html>

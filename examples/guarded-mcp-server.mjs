@@ -5,10 +5,12 @@ import { createInterface } from 'node:readline';
 import {
   assertWithinRoot,
   createActionGuard,
+  createJsonlStore,
   createSqliteStore,
   createTrashLedger,
   wrapToolRegistry,
 } from '../src/index.mjs';
+import { isSqliteAvailable } from '../src/stores.mjs';
 
 function parseFlags(argv) {
   const flags = {};
@@ -30,11 +32,18 @@ function parseFlags(argv) {
 const flags = parseFlags(process.argv.slice(2));
 const rootDir = resolve(typeof flags.root === 'string' ? flags.root : './workspace');
 mkdirSync(rootDir, { recursive: true });
-const storePath = typeof flags.store === 'string' ? resolve(flags.store) : join(rootDir, '.action-guard.db');
+const explicitStore = typeof flags.store === 'string' ? resolve(flags.store) : null;
+const store = explicitStore
+  ? (explicitStore.endsWith('.jsonl') || explicitStore.endsWith('.ndjson')
+      ? createJsonlStore(explicitStore)
+      : createSqliteStore(explicitStore))
+  : (isSqliteAvailable()
+      ? createSqliteStore(join(rootDir, '.action-guard.db'))
+      : createJsonlStore(join(rootDir, '.action-guard.jsonl')));
 
 const trash = createTrashLedger({ rootDir });
 const guard = createActionGuard({
-  store: createSqliteStore(storePath),
+  store,
   policy: {
     maxRisk: 'high',
     requireDryRunForHighRisk: true,

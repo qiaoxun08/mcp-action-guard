@@ -9,6 +9,7 @@ import {
   createTrashLedger,
   wrapToolRegistry,
 } from '../src/index.mjs';
+import { isSqliteAvailable } from '../src/stores.mjs';
 
 const VERSION = '0.1.0';
 const USAGE = `mcp-action-guard v${VERSION}
@@ -53,9 +54,10 @@ async function runDemo() {
     writeFileSync(notePath, '# Quarterly Notes\nImportant draft.\n', 'utf8');
 
     const trash = createTrashLedger({ rootDir: work });
-    const guard = createActionGuard({
-      store: createSqliteStore(join(work, 'receipts.db')),
-    });
+    const store = isSqliteAvailable()
+      ? createSqliteStore(join(work, 'receipts.db'))
+      : createJsonlStore(join(work, 'receipts.jsonl'));
+    const guard = createActionGuard({ store });
 
     const registry = wrapToolRegistry(
       [

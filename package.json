@@ -20,6 +20,8 @@
     "src",
     "examples",
     "assets",
+    "glama.json",
+    "server.json",
     "SKILL.md",
     "ARCHITECTURE.md",
     "README.md",
@@ -54,6 +56,6 @@
     "url": "https://github.com/qiaoxun08/mcp-action-guard/issues"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=20.0.0"
   }
 }
