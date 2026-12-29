@@ -4,7 +4,7 @@
   "title": "mcp-action-guard",
   "description": "Zero-dependency idempotency, digest-bound dry-run previews, secret redaction, safe-CLI guards, and SHA-256 soft-delete rollback for MCP and AI agent tools.",
   "version": "0.1.0",
-  "websiteUrl": "https://qiaoxun08.github.io/mcp-action-guard/",
+  "websiteUrl": "https://demo.xunqiao.xyz/mcp-action-guard/",
   "repository": {
     "url": "https://github.com/qiaoxun08/mcp-action-guard.git",
     "source": "github"

@@ -1,6 +1,6 @@
-[![mcp-action-guard — Idempotency, dry-run previews, redaction and SHA-256 rollback for MCP tools](assets/cover.png)](https://qiaoxun08.github.io/mcp-action-guard/)
+[![mcp-action-guard — Idempotency, dry-run previews, redaction and SHA-256 rollback for MCP tools](assets/cover.png)](https://demo.xunqiao.xyz/mcp-action-guard/?lang=en)
 
-[Interactive sandbox](https://qiaoxun08.github.io/mcp-action-guard/) · [1-second demo](#run-the-1-second-demo) · [Use as a library](#use-as-a-library) · [MCP example](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [简体中文](README_CN.md)
+[Interactive sandbox](https://demo.xunqiao.xyz/mcp-action-guard/?lang=en) ([GitHub Pages overseas backup](https://qiaoxun08.github.io/mcp-action-guard/)) · [1-second demo](#run-the-1-second-demo) · [Use as a library](#use-as-a-library) · [MCP example](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [All projects](https://xunqiao.xyz/projects) · [简体中文](README_CN.md)
 
 Wrap an MCP or AI agent tool so retries never double-execute writes, secrets stay redacted out of receipts, and accidental file deletes can be rolled back byte for byte. Zero runtime dependencies, Node.js 20+ (Memory/JSONL) / 22.13+ (built-in SQLite), ships with TypeScript declarations (`src/index.d.mts`).
 

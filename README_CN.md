@@ -1,6 +1,6 @@
-[![mcp-action-guard — 给 MCP / AI Agent 工具加上幂等、预览、脱敏与 SHA-256 回滚](assets/cover.png)](https://qiaoxun08.github.io/mcp-action-guard/)
+[![mcp-action-guard — 给 MCP / AI Agent 工具加上幂等、预览、脱敏与 SHA-256 回滚](assets/cover.png)](https://demo.xunqiao.xyz/mcp-action-guard/?lang=zh)
 
-[在线沙盒](https://qiaoxun08.github.io/mcp-action-guard/) · [1 秒演示](#1-秒跑通演示) · [作为库使用](#作为库使用) · [MCP 示例](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [English](README.md)
+[在线沙盒](https://demo.xunqiao.xyz/mcp-action-guard/?lang=zh)（[GitHub Pages 海外备用](https://qiaoxun08.github.io/mcp-action-guard/)） · [1 秒演示](#1-秒跑通演示) · [作为库使用](#作为库使用) · [MCP 示例](examples/guarded-mcp-server.mjs) · [Agent Skill](SKILL.md) · [更多项目](https://xunqiao.xyz/projects) · [English](README.md)
 
 给 MCP 或 AI Agent 工具包一层，避免重试导致重复写入、密钥漏进审计日志，或文件被永久误删。零运行时依赖，支持 Node.js 20+（Memory/JSONL）及 22.13+（内置 SQLite），附完整 TypeScript 声明（`src/index.d.mts`）。
 
