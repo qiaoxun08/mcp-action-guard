@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
+
+test('site honors explicit ?lang= query parameter before browser locale', () => {
+  assert.match(html, /new URLSearchParams\(location\.search\)\.get\('lang'\)/);
+  assert.match(html, /langParam === 'zh' \|\| langParam === 'en'/);
+  assert.match(html, /navigator\.language/);
+});
+
+test('site uses dynamic --header-offset and protects #top hash visibility', () => {
+  assert.match(html, /--header-offset:\s*72px/);
+  assert.match(html, /scroll-padding-top:\s*calc\(var\(--header-offset\)\s*\+\s*16px\)/);
+  assert.match(html, /scroll-margin-top:\s*calc\(var\(--header-offset\)\s*\+\s*16px\)/);
+  assert.match(html, /function syncHeaderOffset\(\)/);
+  assert.match(html, /new ResizeObserver\(syncHeaderOffset\)/);
+  assert.match(html, /location\.hash === '#top'/);
+  assert.doesNotMatch(html, /scroll-margin-top:\s*176px/);
+});
+
+test('site clipboard handler reports honest status on failure or missing API', () => {
+  assert.match(html, /<span id="copy-status"[^>]*role="status"[^>]*aria-live="polite"><\/span>/);
+  assert.match(html, /<pre id="code-box" tabindex="-1"><\/pre>/);
+  assert.match(html, /navigator\.clipboard && typeof navigator\.clipboard\.writeText === 'function'/);
+  assert.match(html, /await navigator\.clipboard\.writeText\(SNIPPETS\[activeTab\]\);\s*btn\.textContent = dict\.copied;/);
+  assert.match(html, /Clipboard blocked — text selected, press Ctrl\/Cmd\+C/);
+  assert.match(html, /无法自动写入剪贴板，已选中内容，请手动复制/);
+  assert.match(html, /Select & copy/);
+  assert.match(html, /手动复制/);
+});
+
+test('mcp-action-guard uses 6-step heading, truthful replay status, and ledger row highlight', () => {
+  assert.match(html, /Interactive 6-Step Guard Sandbox/);
+  assert.match(html, /交互式六步守卫沙盒/);
+  assert.doesNotMatch(html, /Interactive 5-Step Guard Sandbox/);
+  assert.doesNotMatch(html, /交互式五步守卫沙盒/);
+  assert.match(html, /CACHE HIT \(replayed=true\) · original=succeeded · current=rolled_back/);
+  assert.match(html, /CACHE HIT \(replayed=true\) · original=succeeded · current=succeeded/);
+  assert.match(html, /CACHE HIT · original=succeeded · current=\$\{existing\.status\}/);
+  assert.match(html, /state\.changedReceiptId/);
+  assert.match(html, /row-highlight/);
+});

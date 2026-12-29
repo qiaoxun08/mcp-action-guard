@@ -6,6 +6,7 @@
   <title>mcp-action-guard · Interactive Sandbox</title>
   <style>
     :root {
+      --header-offset: 72px;
       --bg: #f7f6f2;
       --surface: #ffffff;
       --ink: #0f172a;
@@ -23,7 +24,10 @@
       --code-ink: #e6edf3;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-offset) + 16px);
+    }
     body {
       margin: 0;
       font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -91,6 +95,7 @@
       letter-spacing: -0.035em;
     }
     .lead { max-width: 68ch; color: var(--muted); font-size: 1.06rem; margin: 0 0 22px; }
+    main[id], section[id], .panel[id] { scroll-margin-top: calc(var(--header-offset) + 16px); }
     .panel {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -98,7 +103,6 @@
       padding: 20px;
       margin-top: 24px;
       min-width: 0;
-      scroll-margin-top: 120px;
     }
     .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
     .grid-2 {
@@ -137,6 +141,19 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
     th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    tr.row-highlight td { background: var(--accent-soft); transition: background-color 220ms ease; }
+    tr.row-highlight td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+    .copy-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .copy-status {
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
     pre {
       margin: 0;
       padding: 16px;
@@ -176,9 +193,6 @@
     @media (max-width: 860px) {
       .grid-2 { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 600px) {
-      .panel { scroll-margin-top: 176px; }
-    }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -204,7 +218,7 @@
 
     <section class="panel" aria-labelledby="sandbox-heading">
       <div class="toolbar">
-        <h2 id="sandbox-heading" style="margin:0;font-size:1.25rem;" data-i18n="sbHeading">Interactive 5-Step Guard Sandbox</h2>
+        <h2 id="sandbox-heading" style="margin:0;font-size:1.25rem;" data-i18n="sbHeading">Interactive 6-Step Guard Sandbox</h2>
         <button class="btn" id="btn-reset" type="button" data-i18n="btnReset">Reset sandbox</button>
       </div>
 
@@ -255,9 +269,12 @@
           <button class="btn tab" type="button" role="tab" aria-selected="false" data-tab="mcp">MCP JSON</button>
           <button class="btn tab" type="button" role="tab" aria-selected="false" data-tab="cli">CLI</button>
         </div>
-        <button class="btn btn-primary" id="copy-btn" type="button" data-i18n="copy">Copy</button>
+        <div class="copy-group">
+          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          <button class="btn btn-primary" id="copy-btn" type="button" data-i18n="copy">Copy</button>
+        </div>
       </div>
-      <pre id="code-box"></pre>
+      <pre id="code-box" tabindex="-1"></pre>
     </section>
   </main>
 
@@ -279,7 +296,7 @@
         kicker: 'Zero-Dependency Agent Safety Runtime',
         title: 'Try dry-run, idempotency & rollback live.',
         lead: 'Click through the real guard rules in your browser: preview deletes, redact secrets, replay retries, block conflicting or switched args, and restore draft.md byte for byte.',
-        sbHeading: 'Interactive 5-Step Guard Sandbox',
+        sbHeading: 'Interactive 6-Step Guard Sandbox',
         btnReset: 'Reset sandbox',
         btnDry: '1. Dry-run preview (draft.md)',
         btnExec: '2. Execute delete (key=req-001)',
@@ -292,6 +309,8 @@
         ledgerTitle: 'Receipt Ledger (secrets redacted before write)',
         copy: 'Copy',
         copied: 'Copied',
+        manualCopy: 'Select & copy',
+        copyBlocked: 'Clipboard blocked — text selected, press Ctrl/Cmd+C',
         langBtn: '中文',
         emptyTrash: 'Empty — no soft-deleted files.',
         emptyLedger: 'No receipts recorded yet. Start with Step 1 or test Step 5.',
@@ -302,7 +321,7 @@
         kicker: '零依赖 Agent 安全运行时',
         title: '在浏览器里亲手试完预览、幂等与回滚。',
         lead: '点击体验真实守卫规则：预览高危删除、敏感字段自动脱敏、同 key 幂等重放、参数冲突拦截、未预览拒执行，以及按 SHA-256 字节还原文件。',
-        sbHeading: '交互式五步守卫沙盒',
+        sbHeading: '交互式六步守卫沙盒',
         btnReset: '重置沙盒',
         btnDry: '1. Dry-run 预览 (draft.md)',
         btnExec: '2. 执行删除 (key=req-001)',
@@ -315,6 +334,8 @@
         ledgerTitle: '回执账本（落盘前已脱敏）',
         copy: '复制',
         copied: '已复制',
+        manualCopy: '手动复制',
+        copyBlocked: '无法自动写入剪贴板，已选中内容，请手动复制',
         langBtn: 'EN',
         emptyTrash: '空 — 暂无软删除文件。',
         emptyLedger: '尚无回执记录，可先点击步骤 1 或直接测步骤 5。',
@@ -323,9 +344,51 @@
     };
 
     const FILE_HASH = 'a84c9d31f2e7';
-    let lang = 'en';
+    const langParam = new URLSearchParams(location.search).get('lang');
+    let lang = (langParam === 'zh' || langParam === 'en')
+      ? langParam
+      : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     let activeTab = 'lib';
+    let copyResetTimer = null;
     let state;
+
+    function syncHeaderOffset() {
+      const header = document.querySelector('header');
+      if (!header) return;
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--header-offset', `${height}px`);
+      }
+    }
+
+    function ensureHashVisible() {
+      if (!location.hash) return;
+      const header = document.querySelector('header');
+      if (!header) return;
+      const headerBottom = header.getBoundingClientRect().bottom;
+      if (location.hash === '#top') {
+        const h1 = document.querySelector('h1');
+        if (h1 && h1.getBoundingClientRect().top < headerBottom) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        return;
+      }
+      const target = document.getElementById(location.hash.slice(1));
+      if (target && target.getBoundingClientRect().top < headerBottom) {
+        target.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+    }
+
+    function clearCopyFeedback() {
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      const btn = document.getElementById('copy-btn');
+      const status = document.getElementById('copy-status');
+      if (btn) btn.textContent = I18N[lang].copy;
+      if (status) status.textContent = '';
+    }
 
     function resetState() {
       state = {
@@ -335,6 +398,7 @@
         trash: [],
         lastLog: 'Ready. Try clicking Step 1 (dry-run preview) or Step 5 (unpreviewed delete -> POLICY_DENIED).',
         lastReceiptId: null,
+        changedReceiptId: null,
         seq: 0
       };
       render();
@@ -348,6 +412,7 @@
     function doDryRun() {
       state.previewDigest = 'sha256:draft.md';
       const id = nextId('rcpt');
+      state.changedReceiptId = id;
       state.receipts.unshift({
         receiptId: id, key: '-', status: 'dry_run',
         args: '{ path: "draft.md", apiKey: "[REDACTED]" }'
@@ -359,7 +424,8 @@
     function doExecute() {
       const existing = state.receipts.find((r) => r.key === 'req-001' && (r.status === 'succeeded' || r.status === 'rolled_back'));
       if (existing) {
-        state.lastLog = `REPLAYED · key=req-001 already ${existing.status} (${existing.receiptId}). Handler was NOT called a second time.`;
+        state.changedReceiptId = existing.receiptId;
+        state.lastLog = `CACHE HIT · original=succeeded · current=${existing.status} (${existing.receiptId}) · handler was NOT called again.`;
         render();
         return;
       }
@@ -374,6 +440,7 @@
       const id = nextId('rcpt');
       const entryId = nextId('trash');
       state.lastReceiptId = id;
+      state.changedReceiptId = id;
       state.trash.unshift({ entryId, path: 'draft.md', sha256: FILE_HASH, content, restored: false });
       state.receipts.unshift({
         receiptId: id, key: 'req-001', status: 'succeeded',
@@ -387,8 +454,12 @@
       const existing = state.receipts.find((r) => r.key === 'req-001' && (r.status === 'succeeded' || r.status === 'rolled_back'));
       if (!existing) {
         state.lastLog = 'INFO · No prior succeeded receipt for req-001 yet. Run Step 1 then Step 2 first.';
+      } else if (existing.status === 'rolled_back') {
+        state.changedReceiptId = existing.receiptId;
+        state.lastLog = `CACHE HIT (replayed=true) · original=succeeded · current=rolled_back · receipt ${existing.receiptId} was already rolled back (draft.md restored, 0 duplicate writes).`;
       } else {
-        state.lastLog = `OK succeeded · replayed=true · returned cached receipt ${existing.receiptId} (0 duplicate writes).`;
+        state.changedReceiptId = existing.receiptId;
+        state.lastLog = `CACHE HIT (replayed=true) · original=succeeded · current=succeeded · returned cached receipt ${existing.receiptId} (0 duplicate writes).`;
       }
       render();
     }
@@ -398,6 +469,7 @@
       if (!existing) {
         state.lastLog = 'INFO · Run Step 1 then Step 2 first so req-001 is recorded in the ledger.';
       } else {
+        state.changedReceiptId = existing.receiptId;
         state.lastLog = 'BLOCKED · isError=true · IDEMPOTENCY_CONFLICT: req-001 was already used with draft.md, not other.md.';
       }
       render();
@@ -416,6 +488,7 @@
       }
       const rcpt = state.receipts.find((r) => r.receiptId === state.lastReceiptId);
       if (rcpt && rcpt.status === 'rolled_back') {
+        state.changedReceiptId = rcpt.receiptId;
         state.lastLog = `BLOCKED · ALREADY_ROLLED_BACK: ${rcpt.receiptId} has already been restored.`;
         render();
         return;
@@ -424,7 +497,10 @@
       if (!entry) return;
       entry.restored = true;
       state.files[entry.path] = entry.content;
-      if (rcpt) rcpt.status = 'rolled_back';
+      if (rcpt) {
+        rcpt.status = 'rolled_back';
+        state.changedReceiptId = rcpt.receiptId;
+      }
       state.lastLog = `OK rolled_back · SHA-256 verified (${entry.sha256}...) · restored draft.md -> "# Quarterly Notes".`;
       render();
     }
@@ -453,7 +529,8 @@
       } else {
         for (const r of state.receipts) {
           const cls = r.status === 'succeeded' ? 'b-ok' : r.status === 'rolled_back' ? 'b-warn' : 'b-info';
-          tbody.innerHTML += `<tr><td><code>${r.receiptId}</code></td><td><code>${r.key}</code></td><td><span class="badge ${cls}">${r.status}</span></td><td><code>${r.args}</code></td></tr>`;
+          const rowCls = r.receiptId === state.changedReceiptId ? ' class="row-highlight"' : '';
+          tbody.innerHTML += `<tr${rowCls}><td><code>${r.receiptId}</code></td><td><code>${r.key}</code></td><td><span class="badge ${cls}">${r.status}</span></td><td><code>${r.args}</code></td></tr>`;
         }
       }
 
@@ -470,7 +547,9 @@
         el.textContent = dict[el.dataset.i18n];
       });
       document.getElementById('lang-btn').textContent = dict.langBtn;
+      clearCopyFeedback();
       render();
+      syncHeaderOffset();
     }
 
     document.getElementById('btn-dry').addEventListener('click', doDryRun);
@@ -482,17 +561,62 @@
     document.getElementById('btn-reset').addEventListener('click', resetState);
     document.getElementById('lang-btn').addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; applyLang(); });
     document.querySelectorAll('.tab').forEach((t) => {
-      t.addEventListener('click', () => { activeTab = t.dataset.tab; render(); });
+      t.addEventListener('click', () => {
+        activeTab = t.dataset.tab;
+        clearCopyFeedback();
+        render();
+      });
     });
     document.getElementById('copy-btn').addEventListener('click', async () => {
       const btn = document.getElementById('copy-btn');
-      try { await navigator.clipboard.writeText(SNIPPETS[activeTab]); } catch {}
-      btn.textContent = I18N[lang].copied;
-      setTimeout(() => { btn.textContent = I18N[lang].copy; }, 1400);
+      const status = document.getElementById('copy-status');
+      const pre = document.getElementById('code-box');
+      const dict = I18N[lang];
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(SNIPPETS[activeTab]);
+          btn.textContent = dict.copied;
+          status.textContent = '';
+          copyResetTimer = setTimeout(() => {
+            btn.textContent = I18N[lang].copy;
+            copyResetTimer = null;
+          }, 1600);
+          return;
+        } catch {}
+      }
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      pre.focus({ preventScroll: true });
+      btn.textContent = dict.manualCopy;
+      status.textContent = dict.copyBlocked;
     });
 
     resetState();
     applyLang();
+    syncHeaderOffset();
+    ensureHashVisible();
+    window.addEventListener('resize', syncHeaderOffset);
+    window.addEventListener('hashchange', () => {
+      syncHeaderOffset();
+      ensureHashVisible();
+    });
+    window.addEventListener('load', () => {
+      syncHeaderOffset();
+      ensureHashVisible();
+    });
+    if (window.ResizeObserver) {
+      const header = document.querySelector('header');
+      if (header) new ResizeObserver(syncHeaderOffset).observe(header);
+    }
   </script>
 </body>
 </html>
