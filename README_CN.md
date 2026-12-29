@@ -11,7 +11,7 @@
 ## 1 秒跑通演示
 
 ```bash
-npx github:qiaoxun08/mcp-action-guard demo
+npx mcp-action-guard demo
 ```
 
 1. **预览** — `_dry_run: true` 返回执行计划，并签发绑定参数摘要的一次性预览令牌。
@@ -21,7 +21,7 @@ npx github:qiaoxun08/mcp-action-guard demo
 ## 作为库使用
 
 ```bash
-npm install github:qiaoxun08/mcp-action-guard
+npm install mcp-action-guard
 ```
 
 ```js
@@ -116,4 +116,4 @@ await guard.rollback(res.structuredContent.receiptId);
 
 [架构](ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [更新记录](CHANGELOG.md) · [MIT](LICENSE)
 
-[![CI](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/mcp-action-guard.svg)](https://www.npmjs.com/package/mcp-action-guard) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

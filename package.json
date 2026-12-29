@@ -13,7 +13,7 @@
     }
   },
   "bin": {
-    "mcp-action-guard": "./bin/mcp-action-guard.mjs"
+    "mcp-action-guard": "bin/mcp-action-guard.mjs"
   },
   "files": [
     "bin",
@@ -49,7 +49,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/qiaoxun08/mcp-action-guard.git"
+    "url": "git+https://github.com/qiaoxun08/mcp-action-guard.git"
   },
   "homepage": "https://github.com/qiaoxun08/mcp-action-guard",
   "bugs": {

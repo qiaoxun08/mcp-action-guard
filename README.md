@@ -11,7 +11,7 @@ Wrap an MCP or AI agent tool so retries never double-execute writes, secrets sta
 ## Run the 1-second demo
 
 ```bash
-npx github:qiaoxun08/mcp-action-guard demo
+npx mcp-action-guard demo
 ```
 
 1. **Preview** — `_dry_run: true` returns the plan and records a digest-bound preview token.
@@ -21,7 +21,7 @@ npx github:qiaoxun08/mcp-action-guard demo
 ## Use as a library
 
 ```bash
-npm install github:qiaoxun08/mcp-action-guard
+npm install mcp-action-guard
 ```
 
 ```js
@@ -116,4 +116,4 @@ Zero runtime dependencies; Node.js 20+ for Memory/JSONL stores (built-in `node:s
 
 [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
-[![CI](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/mcp-action-guard/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/mcp-action-guard.svg)](https://www.npmjs.com/package/mcp-action-guard) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

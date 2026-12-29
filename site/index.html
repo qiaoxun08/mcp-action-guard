@@ -270,7 +270,7 @@
     const SNIPPETS = {
       lib: `import { createActionGuard, createJsonlStore, createTrashLedger, wrapToolRegistry } from 'mcp-action-guard';\n\nconst trash = createTrashLedger({ rootDir: './workspace' });\nconst guard = createActionGuard({\n  store: createJsonlStore('./receipts.jsonl'), // or createSqliteStore on Node 22.13+\n  policy: { maxRisk: 'high', requireDryRunForHighRisk: true },\n});\n\nconst mcp = wrapToolRegistry([{\n  name: 'file.delete',\n  risk: 'high',\n  describeDryRun: (args) => ({ willSoftDelete: args.path }),\n  handler: (args, ctx) => {\n    const entry = trash.softDelete(args.path, { receiptId: ctx.receiptId });\n    ctx.setRollbackData({ entryId: entry.entryId });\n    return entry;\n  },\n  rollback: (data) => trash.restore(data.entryId),\n}], guard);`,
       mcp: `{\n  "mcpServers": {\n    "guarded-notes": {\n      "command": "node",\n      "args": ["./examples/guarded-mcp-server.mjs", "--root", "./workspace"]\n    }\n  }\n}`,
-      cli: `# Run the 5-step demo (works on Node 20, 22, and 24)\nnpx github:qiaoxun08/mcp-action-guard demo\n\n# Audit a persisted ledger for unredacted sk-... or Bearer tokens\nnpx github:qiaoxun08/mcp-action-guard verify --store ./receipts.jsonl`
+      cli: `# Run the 5-step demo (works on Node 20, 22, and 24)\nnpx mcp-action-guard demo\n\n# Audit a persisted ledger for unredacted sk-... or Bearer tokens\nnpx mcp-action-guard verify --store ./receipts.jsonl`
     };
 
     const I18N = {
