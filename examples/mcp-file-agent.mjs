@@ -3,17 +3,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createActionGuard,
+  createJsonlStore,
   createSqliteStore,
   createTrashLedger,
   wrapToolRegistry,
 } from '../src/index.mjs';
+import { isSqliteAvailable } from '../src/stores.mjs';
 
 const workspace = mkdtempSync(join(tmpdir(), 'mcp-guard-example-'));
 try {
   writeFileSync(join(workspace, 'report.txt'), 'Important synthesis report\n', 'utf8');
   const trash = createTrashLedger({ rootDir: workspace });
   const guard = createActionGuard({
-    store: createSqliteStore(':memory:'),
+    store: isSqliteAvailable()
+      ? createSqliteStore(':memory:')
+      : createJsonlStore(join(workspace, 'receipts.jsonl')),
     policy: {
       maxRisk: 'high',
     },
