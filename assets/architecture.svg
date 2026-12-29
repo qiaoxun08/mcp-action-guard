@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="mcp-action-guard architecture">
+  <rect width="960" height="300" rx="18" fill="#0f172a"/>
+  <rect x="24" y="24" width="912" height="252" rx="12" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <text x="56" y="66" font-family="ui-monospace, Menlo, monospace" font-size="18" font-weight="700" fill="#f8fafc">mcp-action-guard</text>
+  <text x="260" y="66" font-family="system-ui, sans-serif" font-size="15" fill="#94a3b8">One wrapper around any MCP / AI agent tool</text>
+
+  <rect x="56" y="106" width="145" height="114" rx="11" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="74" y="138" font-family="ui-monospace, monospace" font-size="12" fill="#38bdf8">AGENT CALL</text>
+  <text x="74" y="166" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#f8fafc">tools/call</text>
+  <text x="74" y="192" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">_idempotency_key</text>
+  <text x="74" y="208" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">_dry_run</text>
+
+  <path d="M206 163 H230" stroke="#38bdf8" stroke-width="2.5"/>
+  <path d="M222 156 L231 163 L222 170" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+
+  <rect x="236" y="106" width="160" height="114" rx="11" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="254" y="138" font-family="ui-monospace, monospace" font-size="12" fill="#a78bfa">01 / GATE</text>
+  <text x="254" y="166" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#f8fafc">Policy + Dry-run</text>
+  <text x="254" y="192" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">redactSecrets()</text>
+  <text x="254" y="208" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">assertSafeArgv()</text>
+
+  <path d="M401 163 H425" stroke="#a78bfa" stroke-width="2.5"/>
+  <path d="M417 156 L426 163 L417 170" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+
+  <rect x="431" y="106" width="166" height="114" rx="11" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="449" y="138" font-family="ui-monospace, monospace" font-size="12" fill="#fbbf24">02 / IDEMPOTENCY</text>
+  <text x="449" y="166" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#f8fafc">Receipt Store</text>
+  <text x="449" y="192" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">Memory / JSONL / SQLite</text>
+  <text x="449" y="208" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">replay vs conflict</text>
+
+  <path d="M602 163 H626" stroke="#fbbf24" stroke-width="2.5"/>
+  <path d="M618 156 L627 163 L618 170" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+
+  <rect x="632" y="106" width="142" height="114" rx="11" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <text x="650" y="138" font-family="ui-monospace, monospace" font-size="12" fill="#34d399">03 / EXECUTE</text>
+  <text x="650" y="166" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#f8fafc">Your Handler</text>
+  <text x="650" y="192" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">setRollbackData()</text>
+  <text x="650" y="208" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">TrashLedger</text>
+
+  <path d="M779 163 H803" stroke="#34d399" stroke-width="2.5"/>
+  <path d="M795 156 L804 163 L795 170" fill="none" stroke="#34d399" stroke-width="2.5"/>
+
+  <rect x="809" y="106" width="96" height="114" rx="11" fill="#142921" stroke="#34d399" stroke-width="1.8"/>
+  <text x="824" y="140" font-family="ui-monospace, monospace" font-size="11" fill="#34d399">04 / UNDO</text>
+  <text x="824" y="168" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#6ee7b7">Rollback</text>
+  <text x="824" y="192" font-family="ui-monospace, monospace" font-size="10" fill="#a7f3d0">SHA-256</text>
+  <text x="824" y="206" font-family="ui-monospace, monospace" font-size="10" fill="#a7f3d0">verified</text>
+
+  <text x="56" y="252" font-family="ui-monospace, monospace" font-size="13" fill="#cbd5e1">Dry-run preview  →  Execute once  →  Safe retry replay  →  Conflict blocked  →  One-call rollback</text>
+</svg>
