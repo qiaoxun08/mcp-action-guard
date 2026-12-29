@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import {
   ActionGuardError,
@@ -375,5 +376,86 @@ test('CLI verify command passes on redacted SQLite ledger', async () => {
     assert.equal(parsed.leaks.length, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('guarded stdio MCP server enforces dry-run preview, idempotent retry, and rollback', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'mag-mcp-srv-'));
+  const serverPath = resolve(import.meta.dirname, '..', 'examples', 'guarded-mcp-server.mjs');
+  const child = spawn(process.execPath, [serverPath, '--root', root], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const rl = createInterface({ input: child.stdout });
+  const pending = new Map();
+  rl.on('line', (line) => {
+    const msg = JSON.parse(line);
+    const fn = pending.get(msg.id);
+    if (fn) {
+      pending.delete(msg.id);
+      fn(msg);
+    }
+  });
+  const rpc = (id, method, params = {}) =>
+    new Promise((res, rej) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        rej(new Error(`Timeout on ${method}`));
+      }, 8000);
+      pending.set(id, (msg) => {
+        clearTimeout(timer);
+        res(msg);
+      });
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+
+  try {
+    const init = await rpc(1, 'initialize', { protocolVersion: '2024-11-05' });
+    assert.equal(init.result.serverInfo.name, 'mcp-action-guard-example');
+
+    const listed = await rpc(2, 'tools/list');
+    assert.equal(listed.result.tools.length, 3);
+
+    const written = await rpc(3, 'tools/call', {
+      name: 'note.write',
+      arguments: { path: 'plan.md', content: 'Keep me safe\n', _idempotency_key: 'w1' },
+    });
+    assert.equal(written.result.isError, false);
+    assert.equal(readFileSync(join(root, 'plan.md'), 'utf8'), 'Keep me safe\n');
+
+    const blocked = await rpc(4, 'tools/call', {
+      name: 'note.delete',
+      arguments: { path: 'plan.md' },
+    });
+    assert.equal(blocked.result.isError, true);
+    assert.equal(blocked.result.structuredContent.code, 'POLICY_DENIED');
+
+    const preview = await rpc(5, 'tools/call', {
+      name: 'note.delete',
+      arguments: { path: 'plan.md', _dry_run: true },
+    });
+    assert.equal(preview.result.isError, false);
+    assert.equal(preview.result.structuredContent.status, 'dry_run');
+
+    const del1 = await rpc(6, 'tools/call', {
+      name: 'note.delete',
+      arguments: { path: 'plan.md', _idempotency_key: 'd1' },
+    });
+    assert.equal(del1.result.isError, false);
+    assert.equal(existsSync(join(root, 'plan.md')), false);
+
+    const del2 = await rpc(7, 'tools/call', {
+      name: 'note.delete',
+      arguments: { path: 'plan.md', _idempotency_key: 'd1' },
+    });
+    assert.equal(del2.result.structuredContent.replayed, true);
+
+    const undone = await rpc(8, 'tools/call', {
+      name: 'action.rollback',
+      arguments: { receiptId: del1.result.structuredContent.receiptId },
+    });
+    assert.equal(undone.result.isError, false);
+    assert.equal(readFileSync(join(root, 'plan.md'), 'utf8'), 'Keep me safe\n');
+  } finally {
+    child.stdin.end();
+    child.kill();
+    rmSync(root, { recursive: true, force: true });
   }
 });

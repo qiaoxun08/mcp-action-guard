@@ -75,19 +75,6 @@ export function createActionGuard({
       };
     }
 
-    if (policy.requireDryRunForHighRisk && riskRank >= RISK_RANK.high) {
-      const previewedAt = previewedActions.get(previewKey);
-      const validPreview = previewedAt !== undefined && Date.now() - previewedAt <= previewTtlMs;
-      if (!spec.dryRunConfirmed && !validPreview) {
-        throw new ActionGuardError(
-          'POLICY_DENIED',
-          `High-risk tool "${tool}" requires a matching dryRun=true preview with the same arguments (or dryRunConfirmed=true).`,
-          { tool, risk },
-        );
-      }
-      if (validPreview) previewedActions.delete(previewKey);
-    }
-
     const effectiveKey = idempotencyKey ?? (dedupeByArgs ? `${tool}:${argsDigest}` : null);
     if (effectiveKey && inFlightKeys.has(effectiveKey)) {
       throw new ActionGuardError(
@@ -99,14 +86,7 @@ export function createActionGuard({
 
     if (effectiveKey) inFlightKeys.add(effectiveKey);
     try {
-      if (typeof policy.approve === 'function') {
-        const decision = await policy.approve({ tool, risk, actor, args: redactedArgs, idempotencyKey });
-        if (decision === false || (decision && decision.allowed === false)) {
-          const reason = typeof decision === 'object' && decision.reason ? decision.reason : 'approval rejected';
-          throw new ActionGuardError('POLICY_DENIED', `Policy denied "${tool}": ${reason}`, { tool, reason });
-        }
-      }
-
+      // Idempotent replay of an already-succeeded call must return its receipt without requiring a fresh preview.
       if (effectiveKey) {
         const existing = store.getByIdempotencyKey(effectiveKey);
         if (existing) {
@@ -128,6 +108,27 @@ export function createActionGuard({
             }
             return { ...existing, replayed: true };
           }
+        }
+      }
+
+      if (policy.requireDryRunForHighRisk && riskRank >= RISK_RANK.high) {
+        const previewedAt = previewedActions.get(previewKey);
+        const validPreview = previewedAt !== undefined && Date.now() - previewedAt <= previewTtlMs;
+        if (!spec.dryRunConfirmed && !validPreview) {
+          throw new ActionGuardError(
+            'POLICY_DENIED',
+            `High-risk tool "${tool}" requires a matching dryRun=true preview with the same arguments (or dryRunConfirmed=true).`,
+            { tool, risk },
+          );
+        }
+        if (validPreview) previewedActions.delete(previewKey);
+      }
+
+      if (typeof policy.approve === 'function') {
+        const decision = await policy.approve({ tool, risk, actor, args: redactedArgs, idempotencyKey });
+        if (decision === false || (decision && decision.allowed === false)) {
+          const reason = typeof decision === 'object' && decision.reason ? decision.reason : 'approval rejected';
+          throw new ActionGuardError('POLICY_DENIED', `Policy denied "${tool}": ${reason}`, { tool, reason });
         }
       }
 
