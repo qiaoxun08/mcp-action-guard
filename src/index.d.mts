@@ -97,6 +97,7 @@ export function createActionGuard(options?: {
   rollbackHandlers?: Record<string, (rollbackData: unknown, receipt: ActionReceipt) => unknown | Promise<unknown>>;
   dedupeByArgs?: boolean;
   extraSecretKeys?: string[];
+  previewTtlMs?: number;
 }): ActionGuard;
 
 export function createMemoryStore(): ReceiptStore;

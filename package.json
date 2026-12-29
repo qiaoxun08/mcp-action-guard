@@ -53,6 +53,6 @@
     "url": "https://github.com/qiaoxun08/mcp-action-guard/issues"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   }
 }

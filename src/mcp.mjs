@@ -14,15 +14,25 @@ function injectGuardSchema(inputSchema = { type: 'object', properties: {} }) {
         type: 'boolean',
         description: 'Preview what the tool would do without applying side effects.',
       },
+      _dry_run_confirmed: {
+        type: 'boolean',
+        description: 'Explicit confirmation for high-risk tools when requireDryRunForHighRisk is enabled.',
+      },
     },
   };
 }
 
 function splitControlArgs(rawArgs = {}) {
-  const { _idempotency_key: idempotencyKey, _dry_run: dryRun, ...toolArgs } = rawArgs ?? {};
+  const {
+    _idempotency_key: idempotencyKey,
+    _dry_run: dryRun,
+    _dry_run_confirmed: dryRunConfirmed,
+    ...toolArgs
+  } = rawArgs ?? {};
   return {
     idempotencyKey: typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey.trim() : null,
     dryRun: Boolean(dryRun),
+    dryRunConfirmed: Boolean(dryRunConfirmed),
     toolArgs,
   };
 }
@@ -57,7 +67,7 @@ export function wrapToolRegistry(tools, guard) {
           isError: true,
         };
       }
-      const { idempotencyKey, dryRun, toolArgs } = splitControlArgs(rawArgs);
+      const { idempotencyKey, dryRun, dryRunConfirmed, toolArgs } = splitControlArgs(rawArgs);
       try {
         const receipt = await guard.execute(
           {
@@ -65,7 +75,7 @@ export function wrapToolRegistry(tools, guard) {
             args: toolArgs,
             idempotencyKey: options.idempotencyKey ?? idempotencyKey,
             dryRun: options.dryRun ?? dryRun,
-            dryRunConfirmed: Boolean(options.dryRunConfirmed),
+            dryRunConfirmed: Boolean(options.dryRunConfirmed ?? dryRunConfirmed),
             risk: tool.risk ?? 'low',
             actor: options.actor ?? 'mcp-client',
             describeDryRun: tool.describeDryRun,
@@ -103,7 +113,7 @@ export function wrapMcpJsonRpcHandler(baseHandler, guard, toolConfigs = {}) {
     }
     const name = request.params?.name;
     const config = toolConfigs[name] ?? {};
-    const { idempotencyKey, dryRun, toolArgs } = splitControlArgs(request.params?.arguments ?? {});
+    const { idempotencyKey, dryRun, dryRunConfirmed, toolArgs } = splitControlArgs(request.params?.arguments ?? {});
     try {
       const receipt = await guard.execute(
         {
@@ -111,6 +121,7 @@ export function wrapMcpJsonRpcHandler(baseHandler, guard, toolConfigs = {}) {
           args: toolArgs,
           idempotencyKey,
           dryRun,
+          dryRunConfirmed,
           risk: config.risk ?? 'low',
           describeDryRun: config.describeDryRun,
           rollback: config.rollback,

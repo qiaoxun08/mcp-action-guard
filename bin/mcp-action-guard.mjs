@@ -17,6 +17,7 @@ Idempotency, dry-run, redaction, safe-CLI, and soft-delete rollback for MCP / AI
 Usage:
   mcp-action-guard demo
   mcp-action-guard ledger --store <file.db|file.jsonl> [--tool <name>] [--json]
+  mcp-action-guard verify --store <file.db|file.jsonl> [--json]
   mcp-action-guard --help | --version
 `;
 
@@ -140,6 +141,34 @@ async function main() {
         }
         console.log(`Total receipts: ${rows.length}`);
       }
+    } finally {
+      store.close();
+    }
+    return;
+  }
+
+  if (command === 'verify') {
+    if (typeof flags.store !== 'string') throw new Error('verify requires --store <file.db|file.jsonl>');
+    const store = openStore(flags.store);
+    try {
+      const rows = store.list({ limit: 10000 });
+      const leakPattern = /\bsk-[A-Za-z0-9_-]{12,}\b|\bBearer\s+(?!\[REDACTED\])[A-Za-z0-9._~+/=-]{8,}/i;
+      const leaks = [];
+      for (const row of rows) {
+        const serialized = JSON.stringify({ args: row.redactedArgs, error: row.error });
+        if (leakPattern.test(serialized)) {
+          leaks.push({ receiptId: row.receiptId, tool: row.tool });
+        }
+      }
+      if (flags.json) {
+        console.log(JSON.stringify({ ok: leaks.length === 0, checked: rows.length, leaks }, null, 2));
+      } else if (leaks.length === 0) {
+        console.log(`PASS  checked ${rows.length} receipts · 0 unredacted secret patterns`);
+      } else {
+        console.log(`FAIL  checked ${rows.length} receipts · ${leaks.length} potential leaks`);
+        for (const leak of leaks) console.log(`  - ${leak.receiptId} (${leak.tool})`);
+      }
+      if (leaks.length > 0) process.exitCode = 1;
     } finally {
       store.close();
     }

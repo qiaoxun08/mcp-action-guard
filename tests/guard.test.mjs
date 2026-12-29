@@ -287,3 +287,93 @@ test('CLI demo runs end-to-end successfully', () => {
   assert.match(output, /IDEMPOTENCY_CONFLICT/);
   assert.match(output, /rolled_back/);
 });
+
+test('dry-run preview authorizes matching high-risk execution but rejects bait-and-switch', async () => {
+  const guard = createActionGuard({
+    policy: { maxRisk: 'high', requireDryRunForHighRisk: true },
+  });
+  const mcp = wrapToolRegistry(
+    [
+      {
+        name: 'file.delete',
+        risk: 'high',
+        describeDryRun: (args) => ({ target: args.path }),
+        handler: (args) => ({ deleted: args.path }),
+      },
+    ],
+    guard,
+  );
+
+  // Without preview -> denied
+  const blocked = await mcp.callTool('file.delete', { path: 'a.txt' });
+  assert.equal(blocked.isError, true);
+  assert.equal(blocked.structuredContent.code, 'POLICY_DENIED');
+
+  // Preview a.txt
+  const dry = await mcp.callTool('file.delete', { path: 'a.txt', _dry_run: true });
+  assert.equal(dry.isError, false);
+
+  // Bait-and-switch to b.txt -> MUST still be denied
+  const switched = await mcp.callTool('file.delete', { path: 'b.txt' });
+  assert.equal(switched.isError, true);
+  assert.equal(switched.structuredContent.code, 'POLICY_DENIED');
+
+  // Execute matching a.txt -> allowed once and consumes preview
+  const ok = await mcp.callTool('file.delete', { path: 'a.txt' });
+  assert.equal(ok.isError, false);
+  assert.equal(ok.structuredContent.result.deleted, 'a.txt');
+
+  // Re-executing without a new preview -> denied again
+  const second = await mcp.callTool('file.delete', { path: 'a.txt' });
+  assert.equal(second.isError, true);
+  assert.equal(second.structuredContent.code, 'POLICY_DENIED');
+});
+
+test('concurrent Promise.all calls with async approve hook block duplicate via inFlightKeys', async () => {
+  const guard = createActionGuard({
+    policy: {
+      approve: async () => {
+        await new Promise((r) => setTimeout(r, 25));
+        return true;
+      },
+    },
+  });
+  let runs = 0;
+  const results = await Promise.allSettled([
+    guard.execute({ tool: 'charge', args: { amt: 10 }, idempotencyKey: 'c-1' }, async () => {
+      runs += 1;
+      await new Promise((r) => setTimeout(r, 25));
+      return { charged: true };
+    }),
+    guard.execute({ tool: 'charge', args: { amt: 10 }, idempotencyKey: 'c-1' }, async () => {
+      runs += 1;
+      return { charged: true };
+    }),
+  ]);
+  assert.equal(runs, 1);
+  const statuses = results.map((r) => r.status).sort();
+  assert.deepEqual(statuses, ['fulfilled', 'rejected']);
+  const rej = results.find((r) => r.status === 'rejected');
+  assert.equal(rej.reason.code, 'ACTION_IN_PROGRESS');
+});
+
+test('CLI verify command passes on redacted SQLite ledger', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mag-verify-'));
+  try {
+    const dbPath = join(dir, 'receipts.db');
+    const store = createSqliteStore(dbPath);
+    const guard = createActionGuard({ store });
+    await guard.execute(
+      { tool: 'api.call', args: { apiKey: 'sk-synthetic-secret-token-99999', auth: 'Bearer abcdefgh12345678' } },
+      () => ({ ok: true }),
+    );
+    store.close();
+    const out = execFileSync(process.execPath, [BIN, 'verify', '--store', dbPath, '--json'], { encoding: 'utf8' });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.checked, 1);
+    assert.equal(parsed.leaks.length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
