@@ -55,6 +55,8 @@ export interface GuardPolicy {
     tool: string;
     risk: RiskLevel;
     actor: string;
+    tenant: string | null;
+    session: string | null;
     args: unknown;
     idempotencyKey: string | null;
   }) => boolean | { allowed: boolean; reason?: string } | Promise<boolean | { allowed: boolean; reason?: string }>;
@@ -74,6 +76,8 @@ export interface ExecuteSpec<TArgs = Record<string, unknown>> {
   dryRunConfirmed?: boolean;
   risk?: RiskLevel;
   actor?: string;
+  tenant?: string | null;
+  session?: string | null;
   ttlMs?: number;
   describeDryRun?: ((args: TArgs) => unknown | Promise<unknown>) | null;
   rollback?: ((rollbackData: unknown, receipt: ActionReceipt) => unknown | Promise<unknown>) | null;

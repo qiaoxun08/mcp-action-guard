@@ -629,14 +629,42 @@
 
       document.getElementById('ledger-badge').textContent = `${state.receipts.length} receipt${state.receipts.length === 1 ? '' : 's'}`;
       const tbody = document.getElementById('ledger-body');
-      tbody.innerHTML = '';
+      tbody.replaceChildren();
       if (!state.receipts.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${dict.emptyLedger}</td></tr>`;
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 4;
+        cell.style.color = 'var(--muted)';
+        cell.textContent = dict.emptyLedger;
+        row.append(cell);
+        tbody.append(row);
       } else {
         for (const r of state.receipts) {
           const cls = r.status === 'succeeded' ? 'b-ok' : r.status === 'rolled_back' ? 'b-warn' : 'b-info';
-          const rowCls = r.receiptId === state.changedReceiptId ? ' class="row-highlight"' : '';
-          tbody.innerHTML += `<tr${rowCls}><td><code>${r.receiptId}</code></td><td><code>${r.key}</code></td><td><span class="badge ${cls}">${r.status}</span></td><td><code>${r.args}</code></td></tr>`;
+          const row = document.createElement('tr');
+          if (r.receiptId === state.changedReceiptId) row.className = 'row-highlight';
+
+          for (const value of [r.receiptId, r.key]) {
+            const cell = document.createElement('td');
+            const code = document.createElement('code');
+            code.textContent = value;
+            cell.append(code);
+            row.append(cell);
+          }
+
+          const statusCell = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = `badge ${cls}`;
+          badge.textContent = r.status;
+          statusCell.append(badge);
+          row.append(statusCell);
+
+          const argsCell = document.createElement('td');
+          const argsCode = document.createElement('code');
+          argsCode.textContent = r.args;
+          argsCell.append(argsCode);
+          row.append(argsCell);
+          tbody.append(row);
         }
       }
 

@@ -5,6 +5,7 @@ import { createMemoryStore } from './stores.mjs';
 
 const RISK_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
 const DEFAULT_PREVIEW_TTL_MS = 15 * 60 * 1000;
+const MAX_PREVIEW_ENTRIES = 10_000;
 
 export function createActionGuard({
   store = createMemoryStore(),
@@ -16,7 +17,10 @@ export function createActionGuard({
 } = {}) {
   const registeredRollbacks = new Map(Object.entries(rollbackHandlers));
   const blockedTools = new Set(policy.blockedTools ?? []);
-  const maxRiskRank = policy.maxRisk ? (RISK_RANK[policy.maxRisk] ?? RISK_RANK.critical) : RISK_RANK.critical;
+  if (policy.maxRisk !== undefined && !Object.hasOwn(RISK_RANK, policy.maxRisk)) {
+    throw new ActionGuardError('VALIDATION_ERROR', `Unknown maxRisk "${policy.maxRisk}".`);
+  }
+  const maxRiskRank = policy.maxRisk ? RISK_RANK[policy.maxRisk] : RISK_RANK.critical;
   const previewedActions = new Map();
   const inFlightKeys = new Set();
 
@@ -28,6 +32,8 @@ export function createActionGuard({
       dryRun = false,
       risk = 'low',
       actor = 'agent',
+      tenant = null,
+      session = null,
       ttlMs = 24 * 60 * 60 * 1000,
       describeDryRun = null,
       rollback = null,
@@ -41,9 +47,21 @@ export function createActionGuard({
     }
 
     const argsDigest = sha256Json(args);
-    const previewKey = `${tool}:${argsDigest}`;
+    const previewKey = [tool, actor, tenant ?? '', session ?? '', argsDigest].join(':');
     const redactedArgs = redactSecrets(args, extraSecretKeys);
-    const riskRank = RISK_RANK[risk] ?? RISK_RANK.low;
+    if (!Object.hasOwn(RISK_RANK, risk)) {
+      throw new ActionGuardError('VALIDATION_ERROR', `Unknown risk "${risk}"; refusing to treat it as low risk.`);
+    }
+    const riskRank = RISK_RANK[risk];
+
+    const now = Date.now();
+    for (const [key, timestamp] of previewedActions) {
+      if (now - timestamp > previewTtlMs) previewedActions.delete(key);
+    }
+    if (previewedActions.size >= MAX_PREVIEW_ENTRIES) {
+      const oldestKey = previewedActions.keys().next().value;
+      if (oldestKey !== undefined) previewedActions.delete(oldestKey);
+    }
 
     if (blockedTools.has(tool)) {
       throw new ActionGuardError('POLICY_DENIED', `Tool "${tool}" is blocked by policy.`, { tool });
@@ -58,7 +76,7 @@ export function createActionGuard({
 
     if (dryRun) {
       const plan = describeDryRun
-        ? await describeDryRun(args)
+        ? redactSecrets(await describeDryRun(args), extraSecretKeys)
         : { summary: `Would execute "${tool}"`, tool, args: redactedArgs };
       previewedActions.set(previewKey, Date.now());
       return {
@@ -125,7 +143,7 @@ export function createActionGuard({
       }
 
       if (typeof policy.approve === 'function') {
-        const decision = await policy.approve({ tool, risk, actor, args: redactedArgs, idempotencyKey });
+        const decision = await policy.approve({ tool, risk, actor, tenant, session, args: redactedArgs, idempotencyKey });
         if (decision === false || (decision && decision.allowed === false)) {
           const reason = typeof decision === 'object' && decision.reason ? decision.reason : 'approval rejected';
           throw new ActionGuardError('POLICY_DENIED', `Policy denied "${tool}": ${reason}`, { tool, reason });
@@ -162,8 +180,8 @@ export function createActionGuard({
         const result = await handler(args, ctx);
         const completed = store.complete(receiptId, {
           status: 'succeeded',
-          result,
-          rollbackData: capturedRollbackData,
+          result: redactSecrets(result, extraSecretKeys),
+          rollbackData: redactSecrets(capturedRollbackData, extraSecretKeys),
           durationMs: Date.now() - startedAt,
           completedAt: new Date().toISOString(),
         });
@@ -210,7 +228,7 @@ export function createActionGuard({
       status: 'rolled_back',
       rolledBackAt: new Date().toISOString(),
     });
-    return { ...updated, rollbackResult: outcome };
+    return { ...updated, rollbackResult: redactSecrets(outcome, extraSecretKeys) };
   }
 
   function registerRollback(tool, handler) {

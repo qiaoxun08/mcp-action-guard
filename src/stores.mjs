@@ -1,4 +1,11 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { ActionGuardError } from './errors.mjs';
@@ -31,6 +38,27 @@ function clone(value) {
   return value === undefined ? undefined : structuredClone(value);
 }
 
+function duplicateKeyError(key) {
+  return new ActionGuardError(
+    'IDEMPOTENCY_CONFLICT',
+    `Idempotency key "${key}" is already running.`,
+    { idempotencyKey: key },
+  );
+}
+
+function chooseLatest(rows) {
+  return [...rows].sort((a, b) => {
+    const statusRank = { succeeded: 0, running: 1 };
+    const rankDiff = (statusRank[a.status] ?? 2) - (statusRank[b.status] ?? 2);
+    return rankDiff || String(b.createdAt).localeCompare(String(a.createdAt));
+  })[0] ?? null;
+}
+
+function keyLockPath(target, key) {
+  const digest = createHash('sha256').update(String(key)).digest('hex');
+  return `${target}.locks/${digest}`;
+}
+
 export function createMemoryStore() {
   const byId = new Map();
   const byKey = new Map();
@@ -41,13 +69,17 @@ export function createMemoryStore() {
     },
     getByIdempotencyKey(key) {
       if (!key) return null;
-      const id = byKey.get(key);
-      return id ? clone(byId.get(id) ?? null) : null;
+      return clone(chooseLatest(byKey.get(key) ?? []));
     },
     begin(record) {
       const saved = clone(record);
+      if (saved.idempotencyKey) {
+        const rows = byKey.get(saved.idempotencyKey) ?? [];
+        if (rows.some((row) => row.status === 'running')) throw duplicateKeyError(saved.idempotencyKey);
+        rows.push(saved);
+        byKey.set(saved.idempotencyKey, rows);
+      }
       byId.set(saved.receiptId, saved);
-      if (saved.idempotencyKey) byKey.set(saved.idempotencyKey, saved.receiptId);
       return clone(saved);
     },
     complete(receiptId, patch) {
@@ -55,7 +87,13 @@ export function createMemoryStore() {
       if (!current) return null;
       const updated = { ...current, ...clone(patch) };
       byId.set(receiptId, updated);
-      if (updated.idempotencyKey) byKey.set(updated.idempotencyKey, receiptId);
+      if (updated.idempotencyKey) {
+        const rows = byKey.get(updated.idempotencyKey) ?? [];
+        const index = rows.findIndex((row) => row.receiptId === receiptId);
+        if (index >= 0) rows[index] = updated;
+        else rows.push(updated);
+        byKey.set(updated.idempotencyKey, rows);
+      }
       return clone(updated);
     },
     list({ tool = null, status = null, limit = 100 } = {}) {
@@ -72,6 +110,7 @@ export function createJsonlStore(filePath) {
   const target = resolve(filePath);
   const byId = new Map();
   const byKey = new Map();
+  const activeLocks = new Map();
 
   if (existsSync(target)) {
     const content = readFileSync(target, 'utf8');
@@ -81,13 +120,23 @@ export function createJsonlStore(filePath) {
       const event = JSON.parse(trimmed);
       if (event.type === 'begin') {
         byId.set(event.record.receiptId, event.record);
-        if (event.record.idempotencyKey) byKey.set(event.record.idempotencyKey, event.record.receiptId);
+        if (event.record.idempotencyKey) {
+          const rows = byKey.get(event.record.idempotencyKey) ?? [];
+          rows.push(event.record);
+          byKey.set(event.record.idempotencyKey, rows);
+        }
       } else if (event.type === 'update') {
         const current = byId.get(event.receiptId);
         if (current) {
           const updated = { ...current, ...event.patch };
           byId.set(event.receiptId, updated);
-          if (updated.idempotencyKey) byKey.set(updated.idempotencyKey, event.receiptId);
+          if (updated.idempotencyKey) {
+            const rows = byKey.get(updated.idempotencyKey) ?? [];
+            const index = rows.findIndex((row) => row.receiptId === event.receiptId);
+            if (index >= 0) rows[index] = updated;
+            else rows.push(updated);
+            byKey.set(updated.idempotencyKey, rows);
+          }
         }
       }
     }
@@ -98,19 +147,43 @@ export function createJsonlStore(filePath) {
     appendFileSync(target, JSON.stringify(event) + '\n', 'utf8');
   }
 
+  function reserveKey(key, receiptId) {
+    if (!key) return;
+    const lockPath = keyLockPath(target, key);
+    mkdirSync(dirname(lockPath), { recursive: true });
+    try {
+      appendFileSync(lockPath, receiptId, { flag: 'wx' });
+    } catch (error) {
+      if (error.code === 'EEXIST') throw duplicateKeyError(key);
+      throw error;
+    }
+    activeLocks.set(receiptId, lockPath);
+  }
+
+  function releaseKey(receiptId) {
+    const lockPath = activeLocks.get(receiptId);
+    if (!lockPath) return;
+    rmSync(lockPath, { force: true });
+    activeLocks.delete(receiptId);
+  }
+
   return {
     getById(receiptId) {
       return clone(byId.get(receiptId) ?? null);
     },
     getByIdempotencyKey(key) {
       if (!key) return null;
-      const id = byKey.get(key);
-      return id ? clone(byId.get(id) ?? null) : null;
+      return clone(chooseLatest(byKey.get(key) ?? []));
     },
     begin(record) {
       const saved = clone(record);
+      reserveKey(saved.idempotencyKey, saved.receiptId);
+      if (saved.idempotencyKey) {
+        const rows = byKey.get(saved.idempotencyKey) ?? [];
+        rows.push(saved);
+        byKey.set(saved.idempotencyKey, rows);
+      }
       byId.set(saved.receiptId, saved);
-      if (saved.idempotencyKey) byKey.set(saved.idempotencyKey, saved.receiptId);
       append({ type: 'begin', record: saved });
       return clone(saved);
     },
@@ -119,7 +192,14 @@ export function createJsonlStore(filePath) {
       if (!current) return null;
       const updated = { ...current, ...clone(patch) };
       byId.set(receiptId, updated);
-      if (updated.idempotencyKey) byKey.set(updated.idempotencyKey, receiptId);
+      if (updated.idempotencyKey) {
+        const rows = byKey.get(updated.idempotencyKey) ?? [];
+        const index = rows.findIndex((row) => row.receiptId === receiptId);
+        if (index >= 0) rows[index] = updated;
+        else rows.push(updated);
+        byKey.set(updated.idempotencyKey, rows);
+      }
+      if (updated.status !== 'running') releaseKey(receiptId);
       append({ type: 'update', receiptId, patch: clone(patch) });
       return clone(updated);
     },
@@ -129,7 +209,9 @@ export function createJsonlStore(filePath) {
       if (status) rows = rows.filter((r) => r.status === status);
       return rows.slice(0, limit).map(clone);
     },
-    close() {},
+    close() {
+      for (const receiptId of activeLocks.keys()) releaseKey(receiptId);
+    },
   };
 }
 
@@ -158,6 +240,9 @@ export function createSqliteStore(dbPath) {
       rolled_back_at TEXT,
       seq INTEGER NOT NULL
     );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_action_receipts_running_idem
+      ON action_receipts(idempotency_key)
+      WHERE idempotency_key IS NOT NULL AND status = 'running';
     CREATE INDEX IF NOT EXISTS idx_action_receipts_idem ON action_receipts(idempotency_key);
     CREATE INDEX IF NOT EXISTS idx_action_receipts_tool ON action_receipts(tool);
   `);
@@ -192,37 +277,47 @@ export function createSqliteStore(dbPath) {
     },
     getByIdempotencyKey(key) {
       if (!key) return null;
-      const row = db
-        .prepare('SELECT * FROM action_receipts WHERE idempotency_key = ? ORDER BY seq DESC LIMIT 1')
-        .get(key);
+      const row = db.prepare(`
+        SELECT * FROM action_receipts
+        WHERE idempotency_key = ?
+        ORDER BY CASE status WHEN 'succeeded' THEN 0 WHEN 'running' THEN 1 ELSE 2 END, seq DESC
+        LIMIT 1
+      `).get(key);
       return fromRow(row);
     },
     begin(record) {
       seq += 1;
-      db.prepare(`
-        INSERT INTO action_receipts (
-          receipt_id, idempotency_key, tool, status, risk, actor,
-          args_digest, redacted_args_json, result_json, rollback_data_json, error_json,
-          duration_ms, created_at, completed_at, rolled_back_at, seq
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        record.receiptId,
-        record.idempotencyKey ?? null,
-        record.tool,
-        record.status,
-        record.risk ?? 'low',
-        record.actor ?? null,
-        record.argsDigest,
-        JSON.stringify(record.redactedArgs ?? null),
-        record.result !== undefined ? JSON.stringify(record.result) : null,
-        record.rollbackData !== undefined ? JSON.stringify(record.rollbackData) : null,
-        record.error !== undefined ? JSON.stringify(record.error) : null,
-        record.durationMs ?? null,
-        record.createdAt,
-        record.completedAt ?? null,
-        record.rolledBackAt ?? null,
-        seq,
-      );
+      try {
+        db.prepare(`
+          INSERT INTO action_receipts (
+            receipt_id, idempotency_key, tool, status, risk, actor,
+            args_digest, redacted_args_json, result_json, rollback_data_json, error_json,
+            duration_ms, created_at, completed_at, rolled_back_at, seq
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          record.receiptId,
+          record.idempotencyKey ?? null,
+          record.tool,
+          record.status,
+          record.risk ?? 'low',
+          record.actor ?? null,
+          record.argsDigest,
+          JSON.stringify(record.redactedArgs ?? null),
+          record.result !== undefined ? JSON.stringify(record.result) : null,
+          record.rollbackData !== undefined ? JSON.stringify(record.rollbackData) : null,
+          record.error !== undefined ? JSON.stringify(record.error) : null,
+          record.durationMs ?? null,
+          record.createdAt,
+          record.completedAt ?? null,
+          record.rolledBackAt ?? null,
+          seq,
+        );
+      } catch (error) {
+        if (String(error.message).includes('UNIQUE constraint failed')) {
+          throw duplicateKeyError(record.idempotencyKey);
+        }
+        throw error;
+      }
       return clone(record);
     },
     complete(receiptId, patch) {
