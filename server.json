@@ -3,7 +3,7 @@
   "name": "io.github.qiaoxun08/mcp-action-guard",
   "title": "mcp-action-guard",
   "description": "Zero-dependency idempotency, digest-bound dry-run previews, secret redaction, safe-CLI guards, and SHA-256 soft-delete rollback for MCP and AI agent tools.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://demo.xunqiao.xyz/mcp-action-guard/",
   "repository": {
     "url": "https://github.com/qiaoxun08/mcp-action-guard.git",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "mcp-action-guard",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       }

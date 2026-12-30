@@ -134,7 +134,7 @@ async function handle(msg) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'mcp-action-guard-example', version: '0.1.0' },
+        serverInfo: { name: 'mcp-action-guard-example', version: '0.1.1' },
         capabilities: { tools: {} },
       },
     });

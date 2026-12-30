@@ -11,7 +11,7 @@ import {
 } from '../src/index.mjs';
 import { isSqliteAvailable } from '../src/stores.mjs';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const USAGE = `mcp-action-guard v${VERSION}
 Idempotency, dry-run, redaction, safe-CLI, and soft-delete rollback for MCP / AI agent tools.
 

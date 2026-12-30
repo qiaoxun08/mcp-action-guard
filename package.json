@@ -1,6 +1,6 @@
 {
   "name": "mcp-action-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency idempotency, dry-run, secret-redaction, safe-CLI, and soft-delete rollback guard for MCP and AI agent tools.",
   "type": "module",
   "license": "MIT",
